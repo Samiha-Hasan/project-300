@@ -3,167 +3,104 @@ const cors = require('cors');
 const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 
 const app = express();
-const PORT = 5000;
-const SECRET = 'capsule_studio_secret_2026';
-const FILE = path.join(__dirname, 'data.json');
-app.use(cors(), express.json());
+const DB = path.join(__dirname, 'data.json');
+const SECRET = process.env.JWT_SECRET || 'capsule-studio-secret';
+app.use(cors());
+app.use(express.json());
 
-const garments = [
-  { id: '01', name: 'Oversized Charcoal Overcoat', category: 'Outerwear', tone: 'Charcoal 85%', season: 'AW_26', silhouette: 'Voluminous Drop-Shoulder', image: '/images/index-01.jpg' },
-  { id: '02', name: 'Tokyo Raw Edge Minimal Tee', category: 'Tops', tone: 'Off-White #F4', season: 'SS_26', silhouette: 'Relaxed Boxy Fit', image: '/images/index-02.jpg' },
-  { id: '03', name: 'Wide Architectural Pleated Trousers', category: 'Bottoms', tone: 'Matte Pitch Black', season: 'CORE', silhouette: 'High-Rise Wide Leg', image: '/images/index-03.jpg' },
-  { id: '04', name: 'Chunky Beveled Lug Derby', category: 'Footwear', tone: 'Brushed Noir', season: 'FW_26', silhouette: 'Sculpted Vibram Sole', image: '/images/index-04.jpg' },
-  { id: '05', name: 'Structured Tailored Kimono Blazer', category: 'Outerwear', tone: 'Deep Ink Slate', season: 'SS_26', silhouette: 'Clean Collarless Cut', image: '/images/index-05.jpg' },
-  { id: '06', name: 'Asymmetric Heavy Cotton Knit', category: 'Tops', tone: 'Bone #E5', season: 'AW_26', silhouette: 'Angular Hemline', image: '/images/index-06.jpg' },
-  { id: '07', name: 'Drop-Crotch Tailored Slacks', category: 'Bottoms', tone: 'Charcoal Ash', season: 'SS_26', silhouette: 'Tapered Brutalist Fold', image: '/images/index-07.jpg' },
-  { id: '08', name: 'Square-Toe Leather Mules', category: 'Footwear', tone: 'Midnight Noir', season: 'CORE', silhouette: 'Sculptural Block Heel', image: '/images/index-08.jpg' }
-];
+const b64 = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
+const sign = (p) => { const h = b64({ alg: 'HS256', typ: 'JWT' }), b = b64(p); return `${h}.${b}.${crypto.createHmac('sha256', SECRET).update(`${h}.${b}`).digest('base64url')}`; };
+const verify = (t) => { try { const [h, b, s] = (t || '').split('.'); if (!h || !b || !s || crypto.createHmac('sha256', SECRET).update(`${h}.${b}`).digest('base64url') !== s) return null; const p = JSON.parse(Buffer.from(b, 'base64url').toString()); return p.exp > Date.now() ? p : null; } catch { return null; } };
+const hashPw = (pw) => { const s = crypto.randomBytes(16).toString('hex'); return `${s}:${crypto.scryptSync(pw, s, 64).toString('hex')}`; };
+const checkPw = (pw, u) => { if (u.passwordHash) { const [s, k] = u.passwordHash.split(':'); return !!s && !!k && crypto.timingSafeEqual(crypto.scryptSync(pw, s, 64), Buffer.from(k, 'hex')); } return !!u.password && u.password === pw; };
 
-const eras = [
-  { id: '1990s', era: '1990s — Antwerp & Tokyo Deconstruction', season: 'ARCHIVE_90', silhouette: 'Oversized, raw seams, asymmetric draping', aesthetic: 'Avant-Garde Minimalism', keyGarment: 'Deconstructed Wool Coat', evolutionNote: 'Replaced tailored suits with architectural volume and monochrome palettes.' },
-  { id: '2000s', era: '2000s — Sharp Monochrome Tailoring', season: 'ARCHIVE_00', silhouette: 'Slim elongated lines, collarless lapels', aesthetic: 'Neo-Minimalist', keyGarment: 'Collarless Kimono Blazer', evolutionNote: 'Streamlined volume into crisp geometric cuts with zero ornament.' },
-  { id: '2010s', era: '2010s — Utilitarian Street Proportion', season: 'ARCHIVE_10', silhouette: 'Drop-crotch, boxy tees, chunky soles', aesthetic: 'Urban Brutalism', keyGarment: 'Drop-Crotch Slacks & Lug Derby', evolutionNote: 'Added heavy cotton jersey and exaggerated industrial footwear.' },
-  { id: '2026', era: '2026 — Capsule Studio Tokyo Brutalism', season: 'AW_26 / CORE', silhouette: 'Voluminous drop-shoulder + wide leg', aesthetic: 'Tokyo Brutalist', keyGarment: 'Charcoal Overcoat + Pleated Trousers', evolutionNote: 'Combines 90s volume, 00s clean lines, and 10s heavy textures.' }
-];
-
-const base = {
-  garments, favorites: [], users: [], wardrobe: [], outfits: [], wearLogs: [],
-  vlogs: [{ id: 'v1', title: 'AW_26 Tokyo Brutalist Layering Study', season: 'AW_26', author: 'Studio Archive', videoUrl: 'https://www.youtube.com/embed/ScMzIvxBSi4', notes: 'Balancing heavy wool outerwear over wide trousers.' }]
+const SEED = {
+  items: [
+    { id: '1', name: 'Oversized Charcoal Overcoat', category: 'Outerwear', season: 'AW_26', tone: 'Charcoal', silhouette: 'Voluminous Drop-Shoulder' },
+    { id: '2', name: 'Tokyo Raw Edge Minimal Tee', category: 'Tops', season: 'CORE', tone: 'Off-White', silhouette: 'Boxy Cropped Fit' },
+    { id: '3', name: 'Wide Architectural Pleated Trousers', category: 'Bottoms', season: 'AW_26', tone: 'Slate Grey', silhouette: 'Wide Fluid Leg' },
+    { id: '4', name: 'Square-Toe Leather Mules', category: 'Footwear', season: 'SS_26', tone: 'Charcoal', silhouette: 'Sculpted Low Profile' },
+    { id: '5', name: 'Structured Tailored Kimono Blazer', category: 'Outerwear', season: 'AW_26', tone: 'Slate Grey', silhouette: 'Wrap Asymmetric Cut' },
+    { id: '6', name: 'Asymmetric Heavy Cotton Knit', category: 'Tops', season: 'AW_26', tone: 'Charcoal', silhouette: 'Drape Shoulder' },
+    { id: '7', name: 'Drop-Crotch Tailored Slacks', category: 'Bottoms', season: 'CORE', tone: 'Off-White', silhouette: 'Relaxed Tapered' },
+    { id: '8', name: 'Chunky Beveled Lug Derby', category: 'Footwear', season: 'AW_26', tone: 'Charcoal', silhouette: 'Architectural Sole' }
+  ],
+  users: [], favorites: [], wardrobe: [], outfits: [], wearLogs: [],
+  timeline: [
+    { id: '1990s', era: '1990s — Antwerp & Tokyo Deconstruction', aesthetic: 'Avant-Garde Minimalism', keyGarment: 'Deconstructed Wool Jacket', silhouette: 'Exaggerated shoulders + raw seams', evolutionNote: 'Replaced tailored suits with architectural volume and monochrome palettes.' },
+    { id: '2000s', era: '2000s — Sharp Monochrome Tailoring', aesthetic: 'Neo-Minimalist', keyGarment: 'Collarless Kimono Blazer', silhouette: 'Slim elongated lines, collarless lapels', evolutionNote: 'Streamlined volume into crisp geometric cuts with zero ornament.' },
+    { id: '2010s', era: '2010s — Utilitarian Street Proportion', aesthetic: 'Urban Brutalism', keyGarment: 'Technical Cargo Shell', silhouette: 'Cropped boxy top + wide utility pants', evolutionNote: 'Added heavy cotton jersey and exaggerated industrial footwear.' },
+    { id: '2026', era: '2026 — Capsule Studio Tokyo Brutalism', aesthetic: 'Tokyo Brutalist', keyGarment: 'Charcoal Overcoat + Pleated Trousers', silhouette: 'Voluminous drop-shoulder + wide leg', evolutionNote: 'Combines 90s volume, 00s clean lines, and 10s heavy textures.' }
+  ],
+  vlogs: [{ id: 'v1', title: 'AW_26 Tokyo Brutalist Layering Study', season: 'AW_26', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' }]
 };
 
-let queue = Promise.resolve();
-const read = async () => JSON.parse(await fs.readFile(FILE, 'utf8')).catch ? base : null;
-async function getStore() {
-  try {
-    const d = JSON.parse(await fs.readFile(FILE, 'utf8'));
-    return { ...base, ...d, garments: d.garments?.length ? d.garments : garments };
-  } catch {
-    await saveStore(base);
-    return structuredClone(base);
-  }
-}
-function saveStore(s) {
-  queue = queue.then(() => fs.writeFile(FILE, JSON.stringify(s, null, 2)));
-  return queue;
-}
+const saveStore = (d) => fs.writeFile(DB, JSON.stringify(d, null, 2));
+const getStore = async () => { try { return { ...SEED, ...JSON.parse(await fs.readFile(DB, 'utf8')) }; } catch { await saveStore(SEED); return structuredClone(SEED); } };
+const authUser = async (req) => { const p = verify((req.headers.authorization || '').replace(/^Bearer\s+/i, '')); return p ? (await getStore()).users.find((u) => u.id === p.sub) || null : null; };
+const safeUser = (u) => ({ id: u.id, name: u.name, email: u.email, styleDna: u.styleDna, savedLooks: u.savedLooks || [] });
 
-const cleanUser = (u) => ({
-  id: u.id, name: u.name, email: u.email, savedLooks: u.savedLooks || [],
-  styleDna: u.styleDna || { aesthetic: 'Tokyo Brutalist', colors: ['#111111', '#4B5563', '#E5E7EB'], silhouette: 'Voluminous Drop-Shoulder + Wide Leg', categories: ['Outerwear', 'Bottoms'], summary: 'Architectural monochrome dresser.' }
-});
-
-async function auth(req, res, next) {
-  try {
-    const { id } = jwt.verify(req.headers.authorization?.split(' ')[1] || '', SECRET);
-    req.store = await getStore();
-    req.user = req.store.users.find((u) => u.id === id);
-    if (!req.user) throw 0;
-    next();
-  } catch { res.status(401).json({ error: 'Sign in required' }); }
-}
-
-app.get('/', (_, res) => res.send('Capsule Studio Server active.'));
-app.get('/api/items', async (_, res) => res.json((await getStore()).garments));
-app.get('/api/timeline', (_, res) => res.json(eras));
+app.get('/api/items', async (_, res) => res.json((await getStore()).items));
+app.get('/api/timeline', async (_, res) => res.json((await getStore()).timeline));
 app.get('/api/vlogs', async (_, res) => res.json((await getStore()).vlogs));
-
-app.post('/api/vlogs', async (req, res) => {
-  const { title, season = 'AW_26', videoUrl, notes = '', author = 'Archive Member' } = req.body;
-  if (!title || !videoUrl) return res.status(400).json({ error: 'Title and URL required' });
-  const store = await getStore();
-  const vlog = { id: crypto.randomUUID(), title, season, author, notes, videoUrl: videoUrl.replace('watch?v=', 'embed/') };
-  store.vlogs.unshift(vlog);
-  await saveStore(store);
-  res.status(201).json(vlog);
-});
-
-app.get('/api/favorites', async (_, res) => res.json({ favorites: (await getStore()).favorites }));
-app.post('/api/favorites/toggle', async (req, res) => {
-  const store = await getStore();
-  const i = store.favorites.findIndex((f) => f.garmentId === req.body.garmentId);
-  i > -1 ? store.favorites.splice(i, 1) : store.favorites.push({ garmentId: req.body.garmentId });
-  await saveStore(store);
-  res.json({ savedIds: store.favorites.map((f) => f.garmentId) });
-});
+app.post('/api/vlogs', async (req, res) => { const s = await getStore(), v = { id: `v-${Date.now()}`, title: req.body.title || 'Untitled Vlog', season: req.body.season || 'AW_26', videoUrl: req.body.videoUrl || '' }; s.vlogs.unshift(v); await saveStore(s); res.status(201).json(v); });
+app.delete('/api/vlogs/:id', async (req, res) => { const s = await getStore(); s.vlogs = (s.vlogs || []).filter((v) => v.id !== req.params.id); await saveStore(s); res.json({ deleted: true }); });
 
 app.post('/api/auth/register', async (req, res) => {
   const { name, email, password } = req.body;
-  if (!name || !email || (password || '').length < 6) return res.status(400).json({ error: 'Valid name, email & 6+ char password required' });
-  const store = await getStore();
-  if (store.users.some((u) => u.email === email.toLowerCase().trim())) return res.status(409).json({ error: 'Email exists' });
-  const user = { id: crypto.randomUUID(), name: name.trim(), email: email.toLowerCase().trim(), passwordHash: await bcrypt.hash(password, 10), savedLooks: [] };
-  store.users.push(user);
-  await saveStore(store);
-  res.status(201).json({ token: jwt.sign({ id: user.id }, SECRET, { expiresIn: '7d' }), user: cleanUser(user) });
+  if (!name || !email || (password || '').length < 6) return res.status(400).json({ error: 'Name, email, and 6+ char password required' });
+  const s = await getStore();
+  if (s.users.some((u) => u.email.toLowerCase() === email.toLowerCase())) return res.status(409).json({ error: 'Email already exists' });
+  const user = { id: `u-${Date.now()}`, name: name.trim(), email: email.trim().toLowerCase(), passwordHash: hashPw(password), styleDna: { aesthetic: 'Tokyo Brutalist', silhouette: 'Oversized + Wide Leg', categories: ['Outerwear', 'Bottoms'], colors: ['#111111', '#4B5563', '#E5E7EB'] }, savedLooks: [] };
+  s.users.push(user); await saveStore(s);
+  res.status(201).json({ token: sign({ sub: user.id, exp: Date.now() + 604800000 }), user: safeUser(user) });
 });
-
 app.post('/api/auth/login', async (req, res) => {
-  const store = await getStore();
-  const user = store.users.find((u) => u.email === req.body.email?.toLowerCase().trim());
-  if (!user || !(await bcrypt.compare(req.body.password || '', user.passwordHash))) return res.status(401).json({ error: 'Invalid credentials' });
-  res.json({ token: jwt.sign({ id: user.id }, SECRET, { expiresIn: '7d' }), user: cleanUser(user) });
+  const user = (await getStore()).users.find((u) => u.email.toLowerCase() === (req.body.email || '').toLowerCase());
+  if (!user || !checkPw(req.body.password || '', user)) return res.status(401).json({ error: 'Invalid credentials' });
+  res.json({ token: sign({ sub: user.id, exp: Date.now() + 604800000 }), user: safeUser(user) });
+});
+app.get('/api/auth/me', async (req, res) => { const u = await authUser(req); u ? res.json({ user: safeUser(u) }) : res.status(401).json({ error: 'Unauthorized' }); });
+app.patch('/api/auth/profile', async (req, res) => { const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' }); const s = await getStore(), t = s.users.find((x) => x.id === u.id); if (req.body.styleDna) t.styleDna = { ...t.styleDna, ...req.body.styleDna }; await saveStore(s); res.json({ user: safeUser(t) }); });
+
+app.get('/api/favorites', async (_, res) => res.json({ favorites: (await getStore()).favorites }));
+app.post('/api/favorites/toggle', async (req, res) => { const s = await getStore(), i = s.favorites.findIndex((f) => f.garmentId === req.body.garmentId); i >= 0 ? s.favorites.splice(i, 1) : s.favorites.push({ garmentId: req.body.garmentId }); await saveStore(s); res.json({ savedIds: s.favorites.map((f) => f.garmentId) }); });
+app.post('/api/users/saved-looks/toggle', async (req, res) => { const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' }); const s = await getStore(), t = s.users.find((x) => x.id === u.id), id = req.body.lookId; t.savedLooks = (t.savedLooks || []).includes(id) ? t.savedLooks.filter((x) => x !== id) : [...(t.savedLooks || []), id]; await saveStore(s); res.json({ savedLooks: t.savedLooks, user: safeUser(t) }); });
+
+app.get('/api/wardrobe', async (req, res) => { const u = await authUser(req); u ? res.json((await getStore()).wardrobe.filter((w) => w.userId === u.id)) : res.status(401).json({ error: 'Unauthorized' }); });
+app.post('/api/wardrobe', async (req, res) => { const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' }); const s = await getStore(), item = { id: `w-${Date.now()}`, userId: u.id, name: req.body.name, category: req.body.category || 'Tops', season: req.body.season || 'AW_26' }; s.wardrobe.unshift(item); await saveStore(s); res.status(201).json(item); });
+app.delete('/api/wardrobe/:id', async (req, res) => { const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' }); const s = await getStore(); s.wardrobe = s.wardrobe.filter((w) => !(w.id === req.params.id && w.userId === u.id)); await saveStore(s); res.json({ deleted: true }); });
+
+app.get('/api/outfits', async (req, res) => { const u = await authUser(req); u ? res.json((await getStore()).outfits.filter((o) => o.userId === u.id)) : res.status(401).json({ error: 'Unauthorized' }); });
+app.post('/api/outfits', async (req, res) => { const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' }); const s = await getStore(), o = { id: `o-${Date.now()}`, userId: u.id, title: req.body.title, season: req.body.season || 'AW_26', garmentNames: req.body.garmentNames || [] }; s.outfits.unshift(o); await saveStore(s); res.status(201).json(o); });
+app.put('/api/outfits/:id', async (req, res) => {
+  const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' });
+  const s = await getStore(), o = s.outfits.find((x) => x.id === req.params.id);
+  if (!o) return res.status(404).json({ error: 'Not found' });
+  o.title = req.body.title || o.title; o.garmentNames = req.body.garmentNames || o.garmentNames;
+  await saveStore(s); res.json(o);
+});
+app.delete('/api/outfits/:id', async (req, res) => {
+  const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' });
+  const s = await getStore(); s.outfits = s.outfits.filter((x) => x.id !== req.params.id);
+  await saveStore(s); res.json({ deleted: true });
 });
 
-app.get('/api/auth/me', auth, (req, res) => res.json({ user: cleanUser(req.user) }));
-app.patch('/api/auth/profile', auth, async (req, res) => {
-  if (req.body.styleDna) req.user.styleDna = { ...req.user.styleDna, ...req.body.styleDna };
-  await saveStore(req.store);
-  res.json({ user: cleanUser(req.user) });
-});
-
-app.post('/api/users/saved-looks/toggle', auth, async (req, res) => {
-  const { lookId } = req.body;
-  const i = req.user.savedLooks.indexOf(lookId);
-  i > -1 ? req.user.savedLooks.splice(i, 1) : req.user.savedLooks.push(lookId);
-  await saveStore(req.store);
-  res.json({ savedLooks: req.user.savedLooks, user: cleanUser(req.user) });
-});
-
-app.get('/api/wardrobe', auth, (req, res) => res.json(req.store.wardrobe.filter((w) => w.userId === req.user.id)));
-app.post('/api/wardrobe', auth, async (req, res) => {
-  const item = { id: crypto.randomUUID(), userId: req.user.id, ...req.body };
-  req.store.wardrobe.push(item);
-  await saveStore(req.store);
-  res.status(201).json(item);
-});
-app.delete('/api/wardrobe/:id', auth, async (req, res) => {
-  req.store.wardrobe = req.store.wardrobe.filter((w) => !(w.id === req.params.id && w.userId === req.user.id));
-  await saveStore(req.store);
-  res.json({ deleted: true });
-});
-
-app.get('/api/outfits', auth, (req, res) => res.json(req.store.outfits.filter((o) => o.userId === req.user.id)));
-app.post('/api/outfits', auth, async (req, res) => {
-  const outfit = { id: crypto.randomUUID(), userId: req.user.id, ...req.body };
-  req.store.outfits.push(outfit);
-  await saveStore(req.store);
-  res.status(201).json(outfit);
-});
-
-app.get('/api/wear-logs', auth, (req, res) => {
-  const logs = req.store.wearLogs.filter((l) => l.userId === req.user.id);
-  const counts = Object.fromEntries(req.store.garments.map((g) => [g.name, 0]));
+app.get('/api/wear-logs', async (req, res) => {
+  const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' });
+  const s = await getStore(), logs = s.wearLogs.filter((l) => l.userId === u.id), counts = Object.fromEntries(s.items.map((g) => [g.name, 0]));
   logs.forEach((l) => (l.garmentNames || []).forEach((n) => { counts[n] = (counts[n] || 0) + 1; }));
   const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   res.json({ logs, mostWorn: sorted[0] || ['None', 0], leastWorn: sorted.at(-1) || ['None', 0] });
 });
-
-app.post('/api/wear-logs', auth, async (req, res) => {
-  const entry = { id: crypto.randomUUID(), userId: req.user.id, ...req.body };
-  req.store.wearLogs.unshift(entry);
-  await saveStore(req.store);
-  res.status(201).json(entry);
-});
+app.post('/api/wear-logs', async (req, res) => { const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' }); const s = await getStore(), entry = { id: `wl-${Date.now()}`, userId: u.id, date: req.body.date || new Date().toISOString().slice(0, 10), outfitTitle: req.body.outfitTitle, garmentNames: req.body.garmentNames || [] }; s.wearLogs.unshift(entry); await saveStore(s); res.status(201).json(entry); });
 
 app.post('/api/curator/suggest', async (req, res) => {
-  const { season = 'AW_26', aesthetic = 'Tokyo Brutalist' } = req.body || {};
-  const list = (await getStore()).garments;
-  const pick = (cat, i) => list.find((g) => g.category === cat && g.season === season) || list.find((g) => g.category === cat) || list[i];
-  res.json({ aesthetic, season, look: [pick('Outerwear', 0), pick('Tops', 1), pick('Bottoms', 2), pick('Footwear', 3)], note: `${aesthetic} capsule for ${season}.` });
+  const s = await getStore(), user = req.body.userId ? s.users.find((u) => u.id === req.body.userId) : null, dna = req.body.styleDna || user?.styleDna || {}, season = req.body.season || 'AW_26', aesthetic = dna.aesthetic || req.body.aesthetic || 'Tokyo Brutalist';
+  const look = ['Outerwear', 'Tops', 'Bottoms', 'Footwear'].map((cat) => { const w = user ? s.wardrobe.find((x) => x.userId === user.id && x.category === cat) : null; if (w) return { ...w, fromWardrobe: true }; const pool = s.items.filter((x) => x.category === cat); return pool.find((x) => x.season === season) || pool[0]; }).filter(Boolean);
+  res.json({ season, aesthetic, look, note: `${aesthetic} capsule for ${season}${user ? ` tailored for ${user.name}` : ''}.` });
 });
 
-app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+app.listen(5000, () => console.log('Capsule Studio server on http://localhost:5000'));

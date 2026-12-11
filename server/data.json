@@ -1,0 +1,310 @@
+{
+  "items": [
+    {
+      "id": "1",
+      "name": "Oversized Charcoal Overcoat",
+      "category": "Outerwear",
+      "season": "AW_26",
+      "tone": "Charcoal",
+      "silhouette": "Voluminous Drop-Shoulder"
+    },
+    {
+      "id": "2",
+      "name": "Tokyo Raw Edge Minimal Tee",
+      "category": "Tops",
+      "season": "CORE",
+      "tone": "Off-White",
+      "silhouette": "Boxy Cropped Fit"
+    },
+    {
+      "id": "3",
+      "name": "Wide Architectural Pleated Trousers",
+      "category": "Bottoms",
+      "season": "AW_26",
+      "tone": "Slate Grey",
+      "silhouette": "Wide Fluid Leg"
+    },
+    {
+      "id": "4",
+      "name": "Square-Toe Leather Mules",
+      "category": "Footwear",
+      "season": "SS_26",
+      "tone": "Charcoal",
+      "silhouette": "Sculpted Low Profile"
+    },
+    {
+      "id": "5",
+      "name": "Structured Tailored Kimono Blazer",
+      "category": "Outerwear",
+      "season": "AW_26",
+      "tone": "Slate Grey",
+      "silhouette": "Wrap Asymmetric Cut"
+    },
+    {
+      "id": "6",
+      "name": "Asymmetric Heavy Cotton Knit",
+      "category": "Tops",
+      "season": "AW_26",
+      "tone": "Charcoal",
+      "silhouette": "Drape Shoulder"
+    },
+    {
+      "id": "7",
+      "name": "Drop-Crotch Tailored Slacks",
+      "category": "Bottoms",
+      "season": "CORE",
+      "tone": "Off-White",
+      "silhouette": "Relaxed Tapered"
+    },
+    {
+      "id": "8",
+      "name": "Chunky Beveled Lug Derby",
+      "category": "Footwear",
+      "season": "AW_26",
+      "tone": "Charcoal",
+      "silhouette": "Architectural Sole"
+    }
+  ],
+  "users": [
+    {
+      "id": "c25d5a9d-6f0a-4415-8301-da343466b4ee",
+      "name": "samiha",
+      "email": "samihahasan023@gmail.com",
+      "passwordHash": "$2b$10$q8fVjFQ5Q9QcGuPaJIfNseWwU1ywKQqO1UyflMTqQ.bWcGJGWfKM6",
+      "savedLooks": [
+        "05",
+        "02"
+      ],
+      "styleDna": {
+        "aesthetic": "Slate & Pink",
+        "aesthetics": [
+          "Slate & Pink"
+        ],
+        "silhouette": "Voluminous Drop-Shoulder + Wide Leg",
+        "silhouettes": [
+          "Voluminous Drop-Shoulder + Wide Leg",
+          "Clean Collarless Cut"
+        ],
+        "categories": [
+          "Outerwear",
+          "Bottoms",
+          "Footwear"
+        ],
+        "colors": [
+          "#334155",
+          "#94A3B8",
+          "#FCE7F3",
+          "#FAFAFA"
+        ],
+        "summary": "Architectural monochrome dresser."
+      }
+    },
+    {
+      "id": "u-1797001389550",
+      "name": "sabiha",
+      "email": "sourmelon@gmail.com",
+      "passwordHash": "d8969542bd88a28b3a0f597934525058:181612bae5ed3a82a4866d9d8510e246befef92c206dd400cd657bd3b6a23eaab0a19f6aa686b4aef1ea549dde564cbf04619280ac709266aa1e3fe0c116e9e8",
+      "styleDna": {
+        "aesthetic": "Tokyo Brutalist",
+        "silhouette": "Oversized + Wide Leg",
+        "categories": [
+          "Outerwear",
+          "Bottoms"
+        ],
+        "colors": [
+          "#111111",
+          "#4B5563",
+          "#E5E7EB"
+        ]
+      },
+      "savedLooks": []
+    }
+  ],
+  "favorites": [],
+  "wardrobe": [
+    {
+      "id": "7a216ee0-d74a-4cc2-b0b7-efd76a278195",
+      "userId": "c25d5a9d-6f0a-4415-8301-da343466b4ee",
+      "name": "black boots",
+      "category": "Footwear",
+      "season": "AW_26"
+    }
+  ],
+  "outfits": [
+    {
+      "id": "o-1797003156986",
+      "userId": "u-1797001389550",
+      "title": "baggy jeans",
+      "season": "AW_26",
+      "garmentNames": [
+        "Oversized Charcoal Overcoat",
+        "Asymmetric Heavy Cotton Knit",
+        "Drop-Crotch Tailored Slacks",
+        "Square-Toe Leather Mules"
+      ]
+    },
+    {
+      "id": "o-1797001995277",
+      "userId": "u-1797001389550",
+      "title": "muffler",
+      "season": "AW_26",
+      "garmentNames": [
+        "Oversized Charcoal Overcoat",
+        "Asymmetric Heavy Cotton Knit",
+        "Drop-Crotch Tailored Slacks",
+        "Chunky Beveled Lug Derby"
+      ]
+    },
+    {
+      "id": "90635006-7050-436f-9fc6-3b166794c344",
+      "userId": "c25d5a9d-6f0a-4415-8301-da343466b4ee",
+      "title": "black wook",
+      "season": "AW_26",
+      "garmentNames": [
+        "Oversized Charcoal Overcoat"
+      ]
+    },
+    {
+      "id": "0ba8ab6d-b1e1-4e32-9be7-0f0b018fa68f",
+      "userId": "c25d5a9d-6f0a-4415-8301-da343466b4ee",
+      "title": "pink muffler",
+      "season": "AW_26",
+      "garmentNames": []
+    }
+  ],
+  "wearLogs": [
+    {
+      "id": "06609ead-4a4e-4113-aa8d-e84efebc2ed5",
+      "userId": "c25d5a9d-6f0a-4415-8301-da343466b4ee",
+      "date": "2026-12-11",
+      "outfitTitle": "pink muffler",
+      "garmentNames": []
+    }
+  ],
+  "timeline": [
+    {
+      "id": "1990s",
+      "era": "1990s — Antwerp & Tokyo Deconstruction",
+      "aesthetic": "Avant-Garde Minimalism",
+      "keyGarment": "Deconstructed Wool Jacket",
+      "silhouette": "Exaggerated shoulders + raw seams",
+      "evolutionNote": "Replaced tailored suits with architectural volume and monochrome palettes."
+    },
+    {
+      "id": "2000s",
+      "era": "2000s — Sharp Monochrome Tailoring",
+      "aesthetic": "Neo-Minimalist",
+      "keyGarment": "Collarless Kimono Blazer",
+      "silhouette": "Slim elongated lines, collarless lapels",
+      "evolutionNote": "Streamlined volume into crisp geometric cuts with zero ornament."
+    },
+    {
+      "id": "2010s",
+      "era": "2010s — Utilitarian Street Proportion",
+      "aesthetic": "Urban Brutalism",
+      "keyGarment": "Technical Cargo Shell",
+      "silhouette": "Cropped boxy top + wide utility pants",
+      "evolutionNote": "Added heavy cotton jersey and exaggerated industrial footwear."
+    },
+    {
+      "id": "2026",
+      "era": "2026 — Capsule Studio Tokyo Brutalism",
+      "aesthetic": "Tokyo Brutalist",
+      "keyGarment": "Charcoal Overcoat + Pleated Trousers",
+      "silhouette": "Voluminous drop-shoulder + wide leg",
+      "evolutionNote": "Combines 90s volume, 00s clean lines, and 10s heavy textures."
+    }
+  ],
+  "vlogs": [
+    {
+      "id": "675a68f3-1d83-4f51-aec4-cb1bc431a515",
+      "title": "how to be insanely chic ",
+      "season": "AW_26",
+      "author": "Archive Member",
+      "notes": "",
+      "videoUrl": "https://youtu.be/KLM-93oF-5k?si=Ag5jikdwbj3a2JaM"
+    },
+    {
+      "id": "v1",
+      "title": "AW_26 Tokyo Brutalist Layering Study",
+      "season": "AW_26",
+      "author": "Studio Archive",
+      "videoUrl": "https://www.youtube.com/embed/ScMzIvxBSi4",
+      "notes": "Balancing heavy wool outerwear over wide trousers."
+    }
+  ],
+  "garments": [
+    {
+      "id": "01",
+      "name": "Oversized Charcoal Overcoat",
+      "category": "Outerwear",
+      "tone": "Charcoal 85%",
+      "season": "AW_26",
+      "silhouette": "Voluminous Drop-Shoulder",
+      "image": "/images/index-01.jpg"
+    },
+    {
+      "id": "02",
+      "name": "Tokyo Raw Edge Minimal Tee",
+      "category": "Tops",
+      "tone": "Off-White #F4",
+      "season": "SS_26",
+      "silhouette": "Relaxed Boxy Fit",
+      "image": "/images/index-02.jpg"
+    },
+    {
+      "id": "03",
+      "name": "Wide Architectural Pleated Trousers",
+      "category": "Bottoms",
+      "tone": "Matte Pitch Black",
+      "season": "CORE",
+      "silhouette": "High-Rise Wide Leg",
+      "image": "/images/index-03.jpg"
+    },
+    {
+      "id": "04",
+      "name": "Chunky Beveled Lug Derby",
+      "category": "Footwear",
+      "tone": "Brushed Noir",
+      "season": "FW_26",
+      "silhouette": "Sculpted Vibram Sole",
+      "image": "/images/index-04.jpg"
+    },
+    {
+      "id": "05",
+      "name": "Structured Tailored Kimono Blazer",
+      "category": "Outerwear",
+      "tone": "Deep Ink Slate",
+      "season": "SS_26",
+      "silhouette": "Clean Collarless Cut",
+      "image": "/images/index-05.jpg"
+    },
+    {
+      "id": "06",
+      "name": "Asymmetric Heavy Cotton Knit",
+      "category": "Tops",
+      "tone": "Bone #E5",
+      "season": "AW_26",
+      "silhouette": "Angular Hemline",
+      "image": "/images/index-06.jpg"
+    },
+    {
+      "id": "07",
+      "name": "Drop-Crotch Tailored Slacks",
+      "category": "Bottoms",
+      "tone": "Charcoal Ash",
+      "season": "SS_26",
+      "silhouette": "Tapered Brutalist Fold",
+      "image": "/images/index-07.jpg"
+    },
+    {
+      "id": "08",
+      "name": "Square-Toe Leather Mules",
+      "category": "Footwear",
+      "tone": "Midnight Noir",
+      "season": "CORE",
+      "silhouette": "Sculptural Block Heel",
+      "image": "/images/index-08.jpg"
+    }
+  ]
+}
