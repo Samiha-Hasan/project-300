@@ -111,6 +111,31 @@
           "Outerwear",
           "Bottoms"
         ],
+        "colors": [],
+        "aesthetics": [
+          "Tokyo Brutalist"
+        ],
+        "silhouettes": [
+          "Oversized + Wide Leg",
+          "Clean Collarless Cut"
+        ]
+      },
+      "savedLooks": [
+        "8"
+      ]
+    },
+    {
+      "id": "u-1797097931153",
+      "name": "blahblah",
+      "email": "okih@gmail.com",
+      "passwordHash": "04972aceffe2dcec41ec19214458f453:a67d3713e67a757b665e8b6e27834b7dcca957e5ee24e7abb24acbf5da7036254021d034e68d9603d3a96a23c2aeee632103221230781a8319800b8a20260bbf",
+      "styleDna": {
+        "aesthetic": "Tokyo Brutalist",
+        "silhouette": "Oversized + Wide Leg",
+        "categories": [
+          "Outerwear",
+          "Bottoms"
+        ],
         "colors": [
           "#111111",
           "#4B5563",
@@ -118,10 +143,67 @@
         ]
       },
       "savedLooks": []
+    },
+    {
+      "id": "u-1797098037623",
+      "name": "pori",
+      "email": "samihahasan@gmail.com",
+      "passwordHash": "babaf6337060fd3fa3f078627f42c263:34aac40df1b9f07c0682807b9d9c1f1f6c1f51ecf1cfbd489050901f48110144a27952931a8f00844b2c1130a4d8684c17d37c3160ba405e4507a18a599765ab",
+      "styleDna": {
+        "aesthetic": "Tokyo Brutalist",
+        "silhouette": "Oversized + Wide Leg",
+        "categories": [
+          "Outerwear",
+          "Bottoms"
+        ],
+        "colors": [
+          "#111111",
+          "#4B5563",
+          "#E5E7EB"
+        ]
+      },
+      "savedLooks": []
+    },
+    {
+      "id": "u-1797098713111",
+      "name": "pori",
+      "email": "sam@gmail.com",
+      "passwordHash": "2b7b9f54bffd26b3cc6ea684fece268f:cb45193beb9bdcf06a56a1e2af60cc876d5094a55704bfd3c400e94e6482c1f82f69a5a08f7aa9e36000d3bd080979cc7f5a460fb6c61980184abdb92a007ed8",
+      "styleDna": {
+        "aesthetic": "Slate & Pink",
+        "silhouette": "muffler",
+        "categories": [
+          "Outerwear",
+          "Bottoms",
+          "Footwear",
+          "Tops"
+        ],
+        "colors": [
+          "#334155",
+          "#94A3B8",
+          "#FCE7F3",
+          "#CBD5E1"
+        ],
+        "aesthetics": [
+          "Slate & Pink"
+        ],
+        "silhouettes": [
+          "muffler",
+          "Voluminous Drop-Shoulder"
+        ]
+      },
+      "savedLooks": []
     }
   ],
   "favorites": [],
   "wardrobe": [
+    {
+      "id": "w-1797099137934",
+      "userId": "u-1797098713111",
+      "name": "muffler",
+      "category": "Tops",
+      "season": "AW_26"
+    },
     {
       "id": "7a216ee0-d74a-4cc2-b0b7-efd76a278195",
       "userId": "c25d5a9d-6f0a-4415-8301-da343466b4ee",
@@ -174,6 +256,13 @@
   ],
   "wearLogs": [
     {
+      "id": "wl-1797099239276",
+      "userId": "u-1797098713111",
+      "date": "2026-12-24",
+      "outfitTitle": "muffler",
+      "garmentNames": []
+    },
+    {
       "id": "06609ead-4a4e-4113-aa8d-e84efebc2ed5",
       "userId": "c25d5a9d-6f0a-4415-8301-da343466b4ee",
       "date": "2026-12-11",
@@ -217,20 +306,66 @@
   ],
   "vlogs": [
     {
+      "id": "v-1797101690917",
+      "title": "Y2k",
+      "season": "CORE",
+      "videoUrl": "https://www.youtube.com/embed/2yEPz4NDFWU"
+    },
+    {
+      "id": "v-1797101647402",
+      "title": "Men summer tier",
+      "season": "SS_26",
+      "videoUrl": "https://www.youtube.com/embed/rSwNmfek1NQ"
+    },
+    {
+      "id": "v-1797101586445",
+      "title": "20s Essesntials",
+      "season": "CORE",
+      "videoUrl": "https://www.youtube.com/embed/KZeuJ6b_2C8"
+    },
+    {
+      "id": "v-1797101513300",
+      "title": "Timeless",
+      "season": "CORE",
+      "videoUrl": "https://www.youtube.com/embed/hJtE-Fnd5_E"
+    },
+    {
+      "id": "v-1797101426231",
+      "title": "Chic summer look",
+      "season": "SS_26",
+      "videoUrl": "https://www.youtube.com/embed/MLf2t5BDW60"
+    },
+    {
+      "id": "v-1797101211008",
+      "title": "Summer lookbook",
+      "season": "SS_26",
+      "videoUrl": "https://www.youtube.com/embed/u11Sl5gJRQ0"
+    },
+    {
+      "id": "v-1797101133343",
+      "title": "Most worn",
+      "season": "AW_26",
+      "videoUrl": "https://www.youtube.com/embed/caq5iLD6zes"
+    },
+    {
+      "id": "v-1797100969692",
+      "title": "Fall trends",
+      "season": "AW_26",
+      "videoUrl": "https://www.youtube.com/embed/68JoidqrvT0"
+    },
+    {
+      "id": "v-1797100916225",
+      "title": "Winter ootd",
+      "season": "AW_26",
+      "videoUrl": "https://www.youtube.com/embed/sTH2-GHToi0"
+    },
+    {
       "id": "675a68f3-1d83-4f51-aec4-cb1bc431a515",
       "title": "how to be insanely chic ",
       "season": "AW_26",
       "author": "Archive Member",
       "notes": "",
       "videoUrl": "https://youtu.be/KLM-93oF-5k?si=Ag5jikdwbj3a2JaM"
-    },
-    {
-      "id": "v1",
-      "title": "AW_26 Tokyo Brutalist Layering Study",
-      "season": "AW_26",
-      "author": "Studio Archive",
-      "videoUrl": "https://www.youtube.com/embed/ScMzIvxBSi4",
-      "notes": "Balancing heavy wool outerwear over wide trousers."
     }
   ],
   "garments": [

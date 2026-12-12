@@ -38,7 +38,7 @@ const SEED = {
 };
 
 const saveStore = (d) => fs.writeFile(DB, JSON.stringify(d, null, 2));
-const getStore = async () => { try { return { ...SEED, ...JSON.parse(await fs.readFile(DB, 'utf8')) }; } catch { await saveStore(SEED); return structuredClone(SEED); } };
+const getStore = async () => { try { return { ...SEED, ...JSON.parse(await fs.readFile(DB, 'utf8')) }; } catch (e) { if (e.code === 'ENOENT') await saveStore(SEED); return structuredClone(SEED); } };
 const authUser = async (req) => { const p = verify((req.headers.authorization || '').replace(/^Bearer\s+/i, '')); return p ? (await getStore()).users.find((u) => u.id === p.sub) || null : null; };
 const safeUser = (u) => ({ id: u.id, name: u.name, email: u.email, styleDna: u.styleDna, savedLooks: u.savedLooks || [] });
 
@@ -49,16 +49,16 @@ app.post('/api/vlogs', async (req, res) => { const s = await getStore(), v = { i
 app.delete('/api/vlogs/:id', async (req, res) => { const s = await getStore(); s.vlogs = (s.vlogs || []).filter((v) => v.id !== req.params.id); await saveStore(s); res.json({ deleted: true }); });
 
 app.post('/api/auth/register', async (req, res) => {
-  const { name, email, password } = req.body;
-  if (!name || !email || (password || '').length < 6) return res.status(400).json({ error: 'Name, email, and 6+ char password required' });
+  const { name, email, password } = req.body, cleanEmail = (email || '').trim().toLowerCase();
+  if (!name || !cleanEmail || (password || '').length < 6) return res.status(400).json({ error: 'Name, email, and 6+ char password required' });
   const s = await getStore();
-  if (s.users.some((u) => u.email.toLowerCase() === email.toLowerCase())) return res.status(409).json({ error: 'Email already exists' });
-  const user = { id: `u-${Date.now()}`, name: name.trim(), email: email.trim().toLowerCase(), passwordHash: hashPw(password), styleDna: { aesthetic: 'Tokyo Brutalist', silhouette: 'Oversized + Wide Leg', categories: ['Outerwear', 'Bottoms'], colors: ['#111111', '#4B5563', '#E5E7EB'] }, savedLooks: [] };
+  if (s.users.some((u) => (u.email || '').trim().toLowerCase() === cleanEmail)) return res.status(409).json({ error: 'Email already exists' });
+  const user = { id: `u-${Date.now()}`, name: name.trim(), email: cleanEmail, passwordHash: hashPw(password), styleDna: { aesthetic: 'Tokyo Brutalist', silhouette: 'Oversized + Wide Leg', categories: ['Outerwear', 'Bottoms'], colors: ['#111111', '#4B5563', '#E5E7EB'] }, savedLooks: [] };
   s.users.push(user); await saveStore(s);
   res.status(201).json({ token: sign({ sub: user.id, exp: Date.now() + 604800000 }), user: safeUser(user) });
 });
 app.post('/api/auth/login', async (req, res) => {
-  const user = (await getStore()).users.find((u) => u.email.toLowerCase() === (req.body.email || '').toLowerCase());
+  const email = (req.body.email || '').trim().toLowerCase(), user = (await getStore()).users.find((u) => (u.email || '').trim().toLowerCase() === email);
   if (!user || !checkPw(req.body.password || '', user)) return res.status(401).json({ error: 'Invalid credentials' });
   res.json({ token: sign({ sub: user.id, exp: Date.now() + 604800000 }), user: safeUser(user) });
 });
@@ -75,32 +75,20 @@ app.delete('/api/wardrobe/:id', async (req, res) => { const u = await authUser(r
 
 app.get('/api/outfits', async (req, res) => { const u = await authUser(req); u ? res.json((await getStore()).outfits.filter((o) => o.userId === u.id)) : res.status(401).json({ error: 'Unauthorized' }); });
 app.post('/api/outfits', async (req, res) => { const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' }); const s = await getStore(), o = { id: `o-${Date.now()}`, userId: u.id, title: req.body.title, season: req.body.season || 'AW_26', garmentNames: req.body.garmentNames || [] }; s.outfits.unshift(o); await saveStore(s); res.status(201).json(o); });
-app.put('/api/outfits/:id', async (req, res) => {
-  const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' });
-  const s = await getStore(), o = s.outfits.find((x) => x.id === req.params.id);
-  if (!o) return res.status(404).json({ error: 'Not found' });
-  o.title = req.body.title || o.title; o.garmentNames = req.body.garmentNames || o.garmentNames;
-  await saveStore(s); res.json(o);
-});
-app.delete('/api/outfits/:id', async (req, res) => {
-  const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' });
-  const s = await getStore(); s.outfits = s.outfits.filter((x) => x.id !== req.params.id);
-  await saveStore(s); res.json({ deleted: true });
-});
+app.put('/api/outfits/:id', async (req, res) => { const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' }); const s = await getStore(), o = s.outfits.find((x) => x.id === req.params.id); if (!o) return res.status(404).json({ error: 'Not found' }); o.title = req.body.title || o.title; o.garmentNames = req.body.garmentNames || o.garmentNames; await saveStore(s); res.json(o); });
+app.delete('/api/outfits/:id', async (req, res) => { const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' }); const s = await getStore(); s.outfits = s.outfits.filter((x) => x.id !== req.params.id); await saveStore(s); res.json({ deleted: true }); });
 
-app.get('/api/wear-logs', async (req, res) => {
-  const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' });
-  const s = await getStore(), logs = s.wearLogs.filter((l) => l.userId === u.id), counts = Object.fromEntries(s.items.map((g) => [g.name, 0]));
-  logs.forEach((l) => (l.garmentNames || []).forEach((n) => { counts[n] = (counts[n] || 0) + 1; }));
-  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  res.json({ logs, mostWorn: sorted[0] || ['None', 0], leastWorn: sorted.at(-1) || ['None', 0] });
-});
+app.get('/api/wear-logs', async (req, res) => { const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' }); const s = await getStore(), logs = s.wearLogs.filter((l) => l.userId === u.id), counts = Object.fromEntries(s.items.map((g) => [g.name, 0])); logs.forEach((l) => (l.garmentNames || []).forEach((n) => { counts[n] = (counts[n] || 0) + 1; })); const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]); res.json({ logs, mostWorn: sorted[0] || ['None', 0], leastWorn: sorted.at(-1) || ['None', 0] }); });
 app.post('/api/wear-logs', async (req, res) => { const u = await authUser(req); if (!u) return res.status(401).json({ error: 'Unauthorized' }); const s = await getStore(), entry = { id: `wl-${Date.now()}`, userId: u.id, date: req.body.date || new Date().toISOString().slice(0, 10), outfitTitle: req.body.outfitTitle, garmentNames: req.body.garmentNames || [] }; s.wearLogs.unshift(entry); await saveStore(s); res.status(201).json(entry); });
 
 app.post('/api/curator/suggest', async (req, res) => {
-  const s = await getStore(), user = req.body.userId ? s.users.find((u) => u.id === req.body.userId) : null, dna = req.body.styleDna || user?.styleDna || {}, season = req.body.season || 'AW_26', aesthetic = dna.aesthetic || req.body.aesthetic || 'Tokyo Brutalist';
-  const look = ['Outerwear', 'Tops', 'Bottoms', 'Footwear'].map((cat) => { const w = user ? s.wardrobe.find((x) => x.userId === user.id && x.category === cat) : null; if (w) return { ...w, fromWardrobe: true }; const pool = s.items.filter((x) => x.category === cat); return pool.find((x) => x.season === season) || pool[0]; }).filter(Boolean);
-  res.json({ season, aesthetic, look, note: `${aesthetic} capsule for ${season}${user ? ` tailored for ${user.name}` : ''}.` });
+  const s = await getStore(), user = req.body.userId ? s.users.find((u) => u.id === req.body.userId) : null, dna = req.body.styleDna || user?.styleDna || {}, season = req.body.season || 'AW_26', aesthetic = dna.aesthetic || req.body.aesthetic || 'Tokyo Brutalist', step = Number(req.body.step || 0);
+  const look = ['Outerwear', 'Tops', 'Bottoms', 'Footwear'].map((cat) => {
+    const wList = user ? s.wardrobe.filter((x) => x.userId === user.id && x.category === cat).map((x) => ({ ...x, fromWardrobe: true })) : [];
+    const pool = [...wList, ...s.items.filter((x) => x.category === cat && x.season === season), ...s.items.filter((x) => x.category === cat && x.season !== season)];
+    return pool.length ? pool[step % pool.length] : null;
+  }).filter(Boolean);
+  res.json({ season, aesthetic, look, note: `${aesthetic} capsule for ${season}${user ? ` tailored for ${user.name}` : ''} (Look #${step + 1}).` });
 });
 
 app.listen(5000, () => console.log('Capsule Studio server on http://localhost:5000'));

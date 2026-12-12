@@ -13,7 +13,9 @@ export default function StudioModules({ items, savedIds = [], user, token, onAut
   const [tab, setTab] = useState('dna');
   const [auth, setAuth] = useState({ name: '', email: '', password: '', reg: false, msg: '' });
   const [dna, setDna] = useState({ aesthetic: 'Tokyo Brutalist', aesthetics: ['Tokyo Brutalist'], silhouette: 'Oversized + Wide Leg', silhouettes: ['Oversized + Wide Leg'], categories: ['Outerwear', 'Bottoms'], colors: ['#111111', '#4B5563', '#E5E7EB'] });
+  const [dnaMsg, setDnaMsg] = useState('');
   const [season, setSeason] = useState('AW_26');
+  const [curatorStep, setCuratorStep] = useState(0);
   const [curator, setCurator] = useState(null);
   const [wardrobe, setWardrobe] = useState([]);
   const [wForm, setWForm] = useState({ name: '', category: 'Outerwear', season: 'AW_26' });
@@ -41,7 +43,7 @@ export default function StudioModules({ items, savedIds = [], user, token, onAut
     fetch(`${API}/api/vlogs`).then((r) => r.json()).then(setVlogs).catch(() => {});
   }, []);
 
-  useEffect(() => { runCurator(); }, [season, user?.id]);
+  useEffect(() => { setCuratorStep(0); runCurator(dna, 0); }, [season, user?.id]);
 
   useEffect(() => {
     if (!token) return;
@@ -54,62 +56,45 @@ export default function StudioModules({ items, savedIds = [], user, token, onAut
     e.preventDefault();
     if (auth.reg && auth.name.trim().length < 2) return setAuth({ ...auth, msg: 'Name must be 2+ chars.' });
     if (auth.password.length < 6) return setAuth({ ...auth, msg: 'Password must be 6+ chars.' });
-    const d = await (await post(`/api/auth/${auth.reg ? 'register' : 'login'}`, auth)).json();
-    if (!d.token) return setAuth({ ...auth, msg: d.error || 'Auth failed' });
-    onAuthSuccess(d.token, d.user); setAuth({ name: '', email: '', password: '', reg: false, msg: '' });
+    try {
+      const r = await post(`/api/auth/${auth.reg ? 'register' : 'login'}`, { ...auth, email: auth.email.trim() });
+      const d = await r.json();
+      if (!r.ok || !d.token) return setAuth({ ...auth, msg: d.error || 'Auth failed' });
+      onAuthSuccess(d.token, d.user); setAuth({ name: '', email: '', password: '', reg: false, msg: '' });
+    } catch { setAuth({ ...auth, msg: 'Cannot reach server on port 5000.' }); }
   };
 
   const toggleArr = (key, val) => setDna((p) => {
+    setDnaMsg('');
     const next = p[key].includes(val) ? p[key].filter((x) => x !== val) : [...p[key], val];
     const safe = next.length ? next : p[key];
     return { ...p, [key]: safe, ...(key === 'aesthetics' ? { aesthetic: safe[0] } : {}), ...(key === 'silhouettes' ? { silhouette: safe[0] } : {}) };
   });
 
   const saveDna = async () => {
-    if (!token) return setAuth({ ...auth, msg: 'Sign in to save Style DNA.' });
-    const r = await fetch(`${API}/api/auth/profile`, { method: 'PATCH', headers: hdr, body: JSON.stringify({ styleDna: dna }) });
-    if (r.ok) { const d = await r.json(); onAuthSuccess(token, d.user); setAuth({ ...auth, msg: 'Style DNA saved.' }); runCurator(dna); }
+    if (!token) return setDnaMsg('Sign in to save Style DNA.');
+    try {
+      const r = await fetch(`${API}/api/auth/profile`, { method: 'PATCH', headers: hdr, body: JSON.stringify({ styleDna: dna }) });
+      if (!r.ok) return setDnaMsg('Session expired. Please log in again.');
+      const d = await r.json();
+      onAuthSuccess(token, d.user); setDnaMsg('Style DNA saved.'); runCurator(dna, curatorStep);
+    } catch { setDnaMsg('Cannot reach server on port 5000.'); }
   };
 
-  const runCurator = async (active = dna) => {
-    const r = await post('/api/curator/suggest', { season, aesthetic: active.aesthetic, styleDna: active, userId: user?.id });
-    if (r.ok) setCurator(await r.json());
+  const runCurator = async (active = dna, step = curatorStep) => {
+    try {
+      const r = await post('/api/curator/suggest', { season, aesthetic: active.aesthetic, styleDna: active, userId: user?.id, step });
+      if (r.ok) setCurator(await r.json());
+    } catch { setCurator({ note: 'Cannot reach server on port 5000.', look: [] }); }
   };
 
   const addWardrobe = async (e) => { e.preventDefault(); if (!token || !wForm.name.trim()) return; const r = await post('/api/wardrobe', wForm, hdr); if (r.ok) { setWardrobe([await r.json(), ...wardrobe]); setWForm({ ...wForm, name: '' }); } };
   const removeWardrobe = async (id) => { if ((await del(`/api/wardrobe/${id}`, hdr)).ok) setWardrobe(wardrobe.filter((w) => w.id !== id)); };
 
-  const createOutfit = async (title, garmentNames) => {
-    if (!token || !title.trim()) return false;
-    const r = await post('/api/outfits', { title: title.trim(), season, garmentNames }, hdr);
-    if (!r.ok) return false;
-    const created = await r.json();
-    setOutfits((prev) => [created, ...prev]);
-    return true;
-  };
-
-  const updateOutfit = async (id, title, garmentNames) => {
-    if (!token) return false;
-    const r = await fetch(`${API}/api/outfits/${id}`, { method: 'PUT', headers: hdr, body: JSON.stringify({ title, garmentNames }) });
-    if (!r.ok) return false;
-    const updated = await r.json();
-    setOutfits((prev) => prev.map((o) => (o.id === id ? updated : o)));
-    return true;
-  };
-
-  const deleteOutfit = async (id) => {
-    if (!token) return false;
-    const r = await del(`/api/outfits/${id}`, hdr);
-    if (!r.ok) return false;
-    setOutfits((prev) => prev.filter((o) => o.id !== id));
-    return true;
-  };
-
-  const saveOutfit = async (e) => {
-    e.preventDefault();
-    const ok = await createOutfit(oTitle, picked);
-    if (ok) { setOTitle(''); setPicked([]); }
-  };
+  const createOutfit = async (title, garmentNames) => { if (!token || !title.trim()) return false; const r = await post('/api/outfits', { title: title.trim(), season, garmentNames }, hdr); if (!r.ok) return false; const c = await r.json(); setOutfits((p) => [c, ...p]); return true; };
+  const updateOutfit = async (id, title, garmentNames) => { if (!token) return false; const r = await fetch(`${API}/api/outfits/${id}`, { method: 'PUT', headers: hdr, body: JSON.stringify({ title, garmentNames }) }); if (!r.ok) return false; const u = await r.json(); setOutfits((p) => p.map((o) => (o.id === id ? u : o))); return true; };
+  const deleteOutfit = async (id) => { if (!token) return false; const r = await del(`/api/outfits/${id}`, hdr); if (!r.ok) return false; setOutfits((p) => p.filter((o) => o.id !== id)); return true; };
+  const saveOutfit = async (e) => { e.preventDefault(); if (await createOutfit(oTitle, picked)) { setOTitle(''); setPicked([]); } };
 
   const addWear = async (e) => {
     e.preventDefault(); if (!token || !wearForm.outfitTitle.trim()) return;
@@ -156,8 +141,8 @@ export default function StudioModules({ items, savedIds = [], user, token, onAut
         <div className="studio-grid-2">
           <div className="studio-card">
             <div className="studio-row">
-              <select value={dna.aesthetic} onChange={(e) => setDna({ ...dna, aesthetic: e.target.value, aesthetics: [e.target.value], colors: PALETTES[e.target.value] || dna.colors })}>{Object.keys(PALETTES).map((k) => <option key={k}>{k}</option>)}</select>
-              <input value={dna.silhouette} onChange={(e) => setDna({ ...dna, silhouette: e.target.value, silhouettes: [e.target.value] })} />
+              <select value={dna.aesthetic} onChange={(e) => { setDnaMsg(''); setDna({ ...dna, aesthetic: e.target.value, aesthetics: [e.target.value], colors: PALETTES[e.target.value] || dna.colors }); }}>{Object.keys(PALETTES).map((k) => <option key={k}>{k}</option>)}</select>
+              <input value={dna.silhouette} onChange={(e) => { setDnaMsg(''); setDna({ ...dna, silhouette: e.target.value, silhouettes: [e.target.value] }); }} />
             </div>
             <div className="studio-select-grid">
               {[...Object.keys(PALETTES), ...SILHOUETTES, ...CATEGORIES].map((opt) => {
@@ -166,9 +151,10 @@ export default function StudioModules({ items, savedIds = [], user, token, onAut
               })}
             </div>
             <div className="studio-swatches">
-              {SWATCHES.map((c) => <button key={c} type="button" className={`studio-swatch ${dna.colors.includes(c) ? 'active' : ''}`} style={{ background: c }} onClick={() => setDna((p) => ({ ...p, colors: p.colors.includes(c) ? p.colors.filter((x) => x !== c) : [...p.colors, c] }))} />)}
+              {SWATCHES.map((c) => <button key={c} type="button" className={`studio-swatch ${dna.colors.includes(c) ? 'active' : ''}`} style={{ background: c }} onClick={() => { setDnaMsg(''); setDna((p) => ({ ...p, colors: p.colors.includes(c) ? p.colors.filter((x) => x !== c) : [...p.colors, c] })); }} />)}
             </div>
             <button type="button" className="active" onClick={saveDna}>Save DNA</button>
+            {dnaMsg && <p style={{ color: '#cbd5e1', margin: '0.5rem 0 0' }}>{dnaMsg}</p>}
           </div>
           <div className="studio-card">
             <p style={{ marginTop: 0 }}><strong>{user ? `${user.name}'s Style DNA` : 'Guest DNA'}:</strong> {dna.aesthetics.join(' + ')} — {dna.silhouettes.join(' / ')}</p>
@@ -178,23 +164,13 @@ export default function StudioModules({ items, savedIds = [], user, token, onAut
         </div>
       )}
 
-      {tab === 'preview' && (
-        <OutfitPreview
-          items={items}
-          wardrobe={wardrobe}
-          outfits={outfits}
-          token={token}
-          onSaveOutfit={(_, title, names) => createOutfit(title, names)}
-          onUpdateOutfit={updateOutfit}
-          onDeleteOutfit={deleteOutfit}
-        />
-      )}
+      {tab === 'preview' && <OutfitPreview items={items} wardrobe={wardrobe} outfits={outfits} token={token} onSaveOutfit={(_, title, names) => createOutfit(title, names)} onUpdateOutfit={updateOutfit} onDeleteOutfit={deleteOutfit} />}
 
       {tab === 'curator' && (
         <div className="studio-card">
           <div className="studio-row">
             <select value={season} onChange={(e) => setSeason(e.target.value)}><option>AW_26</option><option>SS_26</option><option>CORE</option></select>
-            <button onClick={() => runCurator()} className="active">Generate Capsule</button>
+            <button onClick={() => { const next = curatorStep + 1; setCuratorStep(next); runCurator(dna, next); }} className="active">Generate Capsule</button>
           </div>
           <p>{curator?.note}</p>
           {curator?.look?.map((g, i) => (
