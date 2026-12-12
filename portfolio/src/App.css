@@ -1,0 +1,219 @@
+:root {
+  --bg-main: #141110;
+  --card-bg: rgba(46, 35, 32, 0.7);
+  --card-border: rgba(204, 162, 157, 0.15);
+  --text-main: #f4ebe1;
+  --text-muted: #ddd1c5;
+  --accent-soft: #cca29d;
+  --accent-active: #e28d82;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  overflow-x: hidden;
+}
+
+.portfolio-app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Header & Tabs */
+.slide-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(16px);
+  background: rgba(38, 29, 27, 0.85); 
+  border-bottom: 1px solid var(--card-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 28px;
+}
+
+.nav-brand {
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-main);
+}
+
+.nav-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.nav-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-btn:hover {
+  color: var(--text-main);
+  background: rgba(204, 162, 157, 0.08);
+  transform: translateY(-1px);
+}
+
+.nav-btn.active {
+  color: var(--text-main);
+  background: rgba(204, 162, 157, 0.18);
+  border-color: var(--accent-soft);
+  font-weight: 600;
+}
+
+/* Stacked Single-Page Content */
+.portfolio-content {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 80px;
+}
+
+/* Section styling with architectural background grid on every page */
+section {
+  position: relative;
+  scroll-margin-top: 85px;
+  width: 100%;
+}
+
+section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background-size: 32px 32px;
+  background-image:
+    linear-gradient(to right, rgba(204, 162, 157, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(204, 162, 157, 0.05) 1px, transparent 1px);
+  mask-image: linear-gradient(to right, transparent 0%, black 15%, black 85%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 15%, black 85%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+section > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Responsive adjustments for phones */
+@media (max-width: 768px) {
+  
+  main,
+  section,
+  .projects-viewport,
+  .home-viewport,
+  .contact-viewport,
+  .skills-viewport,
+  .about-viewport {
+    min-height: auto !important;
+    height: auto !important;
+    padding: 16px 16px 36px !important;
+    justify-content: flex-start !important;
+  }
+
+  /* Compact navigation bar */
+  .slide-nav {
+    padding: 10px 16px !important;
+  }
+
+  /* Keep badge and "Section 0X //" perfectly aligned on one line */
+  .section-header,
+  .contact-header,
+  .skills-header,
+  .about-header,
+  .projects-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    font-size: 0.85rem !important;
+    gap: 8px !important;
+  }
+
+  .section-header > *,
+  .contact-header > *,
+  .skills-header > *,
+  .about-header > *,
+  .projects-header > * {
+    display: inline-flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+    line-height: 1 !important;
+  }
+
+  /* Single-column grid for cards */
+  .projects-grid,
+  .skills-grid,
+  .about-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+    width: 100% !important;
+  }
+
+  /* Center all cards with full responsive width */
+  .project-card,
+  .contact-card,
+  .skill-group,
+  .foundation-card,
+  .card {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 20px 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Keep contact links aligned with the arrow */
+  .contact-card a,
+  .contact-link {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    width: 100% !important;
+    word-break: break-all !important;
+  }
+
+  /* Hero profile image sizing for mobile */
+  .profile-image,
+  .hero-image,
+  .home-image img,
+  .profile-img {
+    width: 220px !important;
+    max-width: 75vw !important;
+    height: auto !important;
+    border-radius: 24px !important;
+    margin: 16px auto 0 !important;
+    display: block !important;
+  }
+}
